@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "metagen-report-plugin-labextension",
   "version": "0.1.0",
   "private": true,
@@ -7,14 +7,17 @@
   "types": "lib/index.d.ts",
   "files": [
     "lib/**/*",
-    "style/**/*"
+    "style/**/*",
+    "schema/**/*",
+    "labextension/**/*",
+    "install.json"
   ],
   "scripts": {
-    "clean": "rimraf lib tsconfig.tsbuildinfo",
+    "clean": "rimraf lib labextension tsconfig.tsbuildinfo",
     "build": "jlpm run clean && tsc",
+    "build:prod": "jlpm run build && jupyter labextension build .",
     "watch": "tsc -w",
-    "lint": "echo lint placeholder",
-    "prepare": "jlpm run build"
+    "lint": "echo lint placeholder"
   },
   "dependencies": {
     "@jupyterlab/application": "^4.2.0",

@@ -1,4 +1,8 @@
-﻿[project]
+[build-system]
+requires = ["setuptools>=68", "wheel", "jupyter_packaging>=0.12.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
 name = "metagen-report-plugin"
 version = "0.1.0"
 description = "Metagenomics report generator for JupyterLab"
