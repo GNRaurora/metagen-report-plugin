@@ -1,0 +1,16 @@
+﻿[project]
+name = "metagen-report-plugin"
+version = "0.1.0"
+description = "Metagenomics report generator for JupyterLab"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.115.0",
+  "uvicorn>=0.30.0",
+  "pydantic>=2.8.0",
+  "PyYAML>=6.0.0",
+  "Jinja2>=3.1.0",
+  "markdown>=3.6"
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

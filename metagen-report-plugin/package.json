@@ -1,0 +1,10 @@
+﻿{
+  "name": "metagen-report-plugin-labextension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "JupyterLab extension scaffold for metagenomics report dashboard",
+  "scripts": {
+    "build": "echo labextension scaffold",
+    "watch": "echo watch scaffold"
+  }
+}

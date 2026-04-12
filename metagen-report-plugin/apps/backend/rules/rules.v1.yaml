@@ -1,0 +1,43 @@
+version: "1.0"
+description: "Metagenomics basic quality/assembly/taxonomy rules"
+
+rules:
+  - code: QC_Q30_LOW
+    enabled: true
+    domain: qc
+    metric: q30_rate
+    op: "<"
+    threshold: 0.90
+    severity: warning
+    title: "Q30偏低"
+    message: "Q30 < 90%，可能影响后续组装与注释可靠性。"
+
+  - code: QC_GC_ABNORMAL
+    enabled: true
+    domain: qc
+    metric: gc_content
+    op: "outside"
+    threshold: [0.35, 0.65]
+    severity: warning
+    title: "GC含量异常"
+    message: "GC超出常见范围，需警惕污染或样本偏倚。"
+
+  - code: ASM_N50_LOW
+    enabled: true
+    domain: assembly
+    metric: n50
+    op: "<"
+    threshold: 10000
+    severity: warning
+    title: "N50偏低"
+    message: "N50较低，组装连续性不足。"
+
+  - code: TAX_CLASSIFIED_LOW
+    enabled: true
+    domain: taxonomy
+    metric: classified_rate
+    op: "<"
+    threshold: 0.70
+    severity: info
+    title: "分类率偏低"
+    message: "Kraken2分类率偏低，数据库覆盖可能不足。"

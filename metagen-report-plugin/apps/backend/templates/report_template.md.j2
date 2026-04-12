@@ -1,0 +1,45 @@
+# 宏基因组分析报告
+
+- 项目ID：{{ project_id }}
+- 生成时间：{{ generated_at }}
+- 样本数量：{{ summary.sample_count }}
+
+## 总体结论
+{% if summary.alert_count == 0 %}
+未发现明显异常。
+{% else %}
+发现异常 {{ summary.alert_count }} 项（高优先级 {{ summary.severe_alert_count }} 项）。
+{% endif %}
+
+{% for s in samples %}
+## 样本 {{ s.sample_id }}
+
+### QC
+- Raw Reads: {{ s.qc.raw_reads }}
+- Clean Reads: {{ s.qc.clean_reads }}
+- Q20: {{ "%.2f"|format(s.qc.q20_rate * 100) }}%
+- Q30: {{ "%.2f"|format(s.qc.q30_rate * 100) }}%
+- GC: {{ "%.2f"|format(s.qc.gc_content * 100) }}%
+
+### Assembly
+- N50: {{ s.assembly.n50 }}
+- Contigs: {{ s.assembly.contig_count }}
+
+### Taxonomy
+- Classified Rate: {{ "%.2f"|format(s.taxonomy.classified_rate * 100) }}%
+{% if s.taxonomy.top_taxa %}
+{% for t in s.taxonomy.top_taxa %}
+- {{ t.rank }}: {{ t.name }} ({{ "%.2f"|format(t.abundance * 100) }}%)
+{% endfor %}
+{% endif %}
+
+### Alerts
+{% if s.alerts %}
+{% for a in s.alerts %}
+- [{{ a.severity|upper }}] {{ a.title or a.code }} - {{ a.message }}
+{% endfor %}
+{% else %}
+- 无
+{% endif %}
+
+{% endfor %}
