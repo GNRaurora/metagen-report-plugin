@@ -36,12 +36,20 @@ def _build_html_document(markdown_text: str) -> str:
 """
 
 
-def _html_to_pdf_with_weasyprint(html: str, pdf_path: Path) -> bool:
+def _weasyprint_import_error() -> str | None:
     try:
-        from weasyprint import HTML  # type: ignore
-    except Exception:
+        from weasyprint import HTML  # type: ignore  # noqa: F401
+        return None
+    except Exception as e:
+        return str(e)
+
+
+def _html_to_pdf_with_weasyprint(html: str, pdf_path: Path) -> bool:
+    err = _weasyprint_import_error()
+    if err is not None:
         return False
 
+    from weasyprint import HTML  # type: ignore
     HTML(string=html).write_pdf(str(pdf_path))
     return True
 
@@ -58,6 +66,22 @@ def _html_to_pdf_with_wkhtmltopdf(html_path: Path, pdf_path: Path) -> bool:
         text=True,
     )
     return True
+
+
+def detect_pdf_engines() -> dict:
+    weasy_err = _weasyprint_import_error()
+    wkhtml_path = shutil.which("wkhtmltopdf")
+
+    return {
+        "weasyprint": {
+            "available": weasy_err is None,
+            "error": weasy_err,
+        },
+        "wkhtmltopdf": {
+            "available": wkhtml_path is not None,
+            "path": wkhtml_path,
+        },
+    }
 
 
 def export_report(report_payload: dict, template_path: str, output_dir: str, fmt: str = "md") -> str:
