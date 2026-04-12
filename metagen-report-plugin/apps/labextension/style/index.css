@@ -1,1 +1,42 @@
-﻿/* placeholder styles */
+﻿.metagen-report-root {
+  padding: 16px;
+}
+
+.metagen-toolbar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.metagen-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(320px, 1fr));
+  gap: 12px;
+}
+
+.metagen-card {
+  border: 1px solid var(--jp-border-color2);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--jp-layout-color1);
+}
+
+.metagen-card h3 {
+  margin-top: 0;
+}
+
+.metagen-card textarea,
+.metagen-card input,
+.metagen-card select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.metagen-output {
+  margin-top: 12px;
+  max-height: 300px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-family: var(--jp-code-font-family);
+}

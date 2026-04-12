@@ -17,3 +17,22 @@ uv run uvicorn apps.backend.main:app --reload --port 8787
 
 ## 目录
 见项目结构（apps/backend + apps/labextension）。
+
+## JupyterLab 扩展（工程化）
+
+在 `apps/labextension` 下：
+
+```bash
+cd apps/labextension
+npm install
+npm run build
+```
+
+开发时监听：
+
+```bash
+npm run watch
+```
+
+在 JupyterLab 中通过命令面板搜索：
+`Open Metagen Report Dashboard`
