@@ -1,0 +1,50 @@
+{
+  "name": "metagen-report-plugin-labextension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "JupyterLab extension for metagenomics report dashboard",
+  "main": "lib/index.js",
+  "styleModule": "style/index.css",
+  "types": "lib/index.d.ts",
+  "files": [
+    "lib/**/*",
+    "style/**/*",
+    "schema/**/*",
+    "labextension/**/*",
+    "install.json"
+  ],
+  "scripts": {
+    "clean": "rimraf lib labextension tsconfig.tsbuildinfo",
+    "build": "npm run clean && tsc",
+    "build:prod": "npm run build && jupyter labextension build .",
+    "watch": "tsc -w",
+    "lint": "echo lint placeholder"
+  },
+  "dependencies": {
+    "@jupyterlab/application": "^4.2.0",
+    "@jupyterlab/apputils": "^4.3.0",
+    "@jupyterlab/coreutils": "^6.1.0",
+    "@jupyterlab/launcher": "^4.5.6",
+    "@jupyterlab/settingregistry": "^4.2.0",
+    "@lumino/widgets": "^2.5.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@jupyterlab/builder": "^4.5.6",
+    "@types/react": "^18.3.5",
+    "@types/react-dom": "^18.3.0",
+    "rimraf": "^6.0.1",
+    "typescript": "~5.5.4"
+  },
+  "jupyterlab": {
+    "extension": true,
+    "schemaDir": "schema",
+    "outputDir": "labextension",
+    "_build": {
+      "load": "static\\remoteEntry.7711466627f0b55298e6.js",
+      "extension": "./extension",
+      "style": "./style"
+    }
+  }
+}

@@ -20,32 +20,32 @@ class Alert(BaseModel):
 
 
 class QcMetrics(BaseModel):
-    raw_reads: int = 0
-    clean_reads: int = 0
-    q20_rate: float = 0.0
-    q30_rate: float = 0.0
-    gc_content: float = 0.0
-    duplication_rate: float = 0.0
-    adapter_trimmed_reads: int = 0
+    raw_reads: Optional[int] = None
+    clean_reads: Optional[int] = None
+    q20_rate: Optional[float] = None
+    q30_rate: Optional[float] = None
+    gc_content: Optional[float] = None
+    duplication_rate: Optional[float] = None
+    adapter_trimmed_reads: Optional[int] = None
 
 
 class AssemblyMetrics(BaseModel):
-    contig_count: int = 0
-    total_length: int = 0
-    n50: int = 0
-    max_contig: int = 0
+    contig_count: Optional[int] = None
+    total_length: Optional[int] = None
+    n50: Optional[int] = None
+    max_contig: Optional[int] = None
 
 
 class BinningMetrics(BaseModel):
     tool: str = "MetaBAT2"
-    bin_count: int = 0
-    high_quality_bins: int = 0
-    medium_quality_bins: int = 0
+    bin_count: Optional[int] = None
+    high_quality_bins: Optional[int] = None
+    medium_quality_bins: Optional[int] = None
 
 
 class TaxonomyMetrics(BaseModel):
     tool: str = "Kraken2"
-    classified_rate: float = 0.0
+    classified_rate: Optional[float] = None
     top_taxa: List[Taxon] = Field(default_factory=list)
 
 

@@ -1,5 +1,5 @@
 from pathlib import Path
-from setuptools import setup
+from setuptools import find_packages, setup
 from jupyter_packaging import create_cmdclass, combine_commands, ensure_targets, get_data_files, install_npm
 
 HERE = Path(__file__).parent.resolve()
@@ -19,6 +19,11 @@ data_files_spec = [
         str(LAB_PATH),
         "install.json",
     ),
+    (
+        f"share/jupyter/labextensions/{labext_name}/style",
+        str(LAB_PATH / "style"),
+        "**",
+    ),
 ]
 
 cmdclass = create_cmdclass("jsdeps", data_files_spec=data_files_spec)
@@ -30,6 +35,24 @@ cmdclass["jsdeps"] = combine_commands(
 setup(
     name="metagen-report-plugin",
     version="0.1.0",
-    packages=["metagen_report_plugin"],
+    packages=find_packages(include=["metagen_report_plugin", "metagen_report_plugin.*", "apps", "apps.*"]),
+    install_requires=[
+        "fastapi>=0.115.0",
+        "python-multipart>=0.0.9",
+        "uvicorn>=0.30.0",
+        "pydantic>=2.8.0",
+        "PyYAML>=6.0.0",
+        "Jinja2>=3.1.0",
+        "markdown>=3.6",
+        "weasyprint>=62.0",
+    ],
+    extras_require={
+        "dev": ["pytest>=8.0.0"],
+    },
+    include_package_data=True,
+    package_data={
+        "apps.backend": ["rules/*.yaml", "templates/*.j2"],
+    },
+    data_files=get_data_files(data_files_spec),
     cmdclass=cmdclass,
 )

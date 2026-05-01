@@ -1,0 +1,19 @@
+﻿{
+    "summary":  {
+                    "before_filtering":  {
+                                             "total_reads":  29600000
+                                         },
+                    "after_filtering":  {
+                                            "total_reads":  27800000,
+                                            "q20_rate":  0.987,
+                                            "q30_rate":  0.921,
+                                            "gc_content":  0.45
+                                        }
+                },
+    "duplication":  {
+                        "rate":  0.1
+                    },
+    "adapter_cutting":  {
+                            "adapter_trimmed_reads":  340000
+                        }
+}

@@ -1,45 +1,35 @@
-# 宏基因组分析报告
+# {{ report_title }}
 
-- 项目ID：{{ project_id }}
-- 生成时间：{{ generated_at }}
-- 样本数量：{{ summary.sample_count }}
+## 一 概述
 
-## 总体结论
-{% if summary.alert_count == 0 %}
-未发现明显异常。
-{% else %}
-发现异常 {{ summary.alert_count }} 项（高优先级 {{ summary.severe_alert_count }} 项）。
-{% endif %}
+{{ overview_section }}
 
-{% for s in samples %}
-## 样本 {{ s.sample_id }}
+## 二 项目流程
 
-### QC
-- Raw Reads: {{ s.qc.raw_reads }}
-- Clean Reads: {{ s.qc.clean_reads }}
-- Q20: {{ "%.2f"|format(s.qc.q20_rate * 100) }}%
-- Q30: {{ "%.2f"|format(s.qc.q30_rate * 100) }}%
-- GC: {{ "%.2f"|format(s.qc.gc_content * 100) }}%
+{{ project_flow_section }}
 
-### Assembly
-- N50: {{ s.assembly.n50 }}
-- Contigs: {{ s.assembly.contig_count }}
+## 三 结果文件夹解读
 
-### Taxonomy
-- Classified Rate: {{ "%.2f"|format(s.taxonomy.classified_rate * 100) }}%
-{% if s.taxonomy.top_taxa %}
-{% for t in s.taxonomy.top_taxa %}
-- {{ t.rank }}: {{ t.name }} ({{ "%.2f"|format(t.abundance * 100) }}%)
-{% endfor %}
-{% endif %}
+### 3.1 序列质控和去宿主
 
-### Alerts
-{% if s.alerts %}
-{% for a in s.alerts %}
-- [{{ a.severity|upper }}] {{ a.title or a.code }} - {{ a.message }}
-{% endfor %}
-{% else %}
-- 无
-{% endif %}
+{{ qc_host_section }}
 
-{% endfor %}
+### 3.2 物种注释
+
+{{ taxonomy_annotation_section }}
+
+### 3.3 物种可视化
+
+{{ taxonomy_visual_section }}
+
+### 3.4 功能注释
+
+{{ function_annotation_section }}
+
+### 3.5 功能可视化
+
+{{ function_visual_section }}
+
+## 四 分析所用软件的版本
+
+{{ software_versions_section }}

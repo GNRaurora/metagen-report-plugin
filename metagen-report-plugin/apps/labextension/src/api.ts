@@ -19,3 +19,14 @@ export async function apiPost<T>(url: string, body: unknown): Promise<T> {
   }
   return (await res.json()) as T;
 }
+
+export async function apiPostForm<T>(url: string, body: FormData): Promise<T> {
+  const res = await fetch(url, {
+    method: 'POST',
+    body
+  });
+  if (!res.ok) {
+    throw new Error(await res.text());
+  }
+  return (await res.json()) as T;
+}

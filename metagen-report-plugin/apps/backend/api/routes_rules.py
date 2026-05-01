@@ -26,10 +26,14 @@ def evaluate(req: RulesRequest):
         total += len(alerts)
         severe += sum(1 for a in alerts if a.get("severity") == "critical")
 
-    report["summary"] = {
-        "sample_count": len(report.get("samples", [])),
-        "alert_count": total,
-        "severe_alert_count": severe,
-    }
+    summary = dict(report.get("summary", {}))
+    summary.update(
+        {
+            "sample_count": len(report.get("samples", [])),
+            "alert_count": total,
+            "severe_alert_count": severe,
+        }
+    )
+    report["summary"] = summary
     report["rules_version"] = "1.0"
     return report

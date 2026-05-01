@@ -60,6 +60,8 @@ def evaluate_sample(sample: Dict[str, Any], rules: List[Rule]) -> List[Dict[str,
         if r.metric not in domain_data:
             continue
         value = domain_data[r.metric]
+        if value is None:
+            continue
         try:
             hit = _eval_op(float(value), r.op, r.threshold)
         except Exception:

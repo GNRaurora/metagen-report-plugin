@@ -1,5 +1,37 @@
 ﻿from __future__ import annotations
-from typing import Dict, Any
+import re
+from typing import Any, Dict
+
+
+def _to_int(value: Any) -> int | None:
+    if value in (None, ""):
+        return None
+    text = str(value).strip().replace(",", "")
+    match = re.search(r"-?\d+(?:\.\d+)?", text)
+    if not match:
+        return None
+    return int(float(match.group(0)))
+
+
+def _to_float(value: Any) -> float | None:
+    if value in (None, ""):
+        return None
+    text = str(value).strip().replace(",", "")
+    match = re.search(r"-?\d+(?:\.\d+)?", text)
+    if not match:
+        return None
+    return float(match.group(0))
+
+
+def _to_rate(value: Any) -> float | None:
+    numeric = _to_float(value)
+    if numeric is None:
+        return None
+    if isinstance(value, str) and "%" in value:
+        return numeric / 100.0
+    if numeric > 1 and numeric <= 100:
+        return numeric / 100.0
+    return numeric
 
 
 def parse_fastp(data: Dict[str, Any]) -> Dict[str, Any]:
@@ -7,18 +39,18 @@ def parse_fastp(data: Dict[str, Any]) -> Dict[str, Any]:
     before = summary.get("before_filtering", {})
     after = summary.get("after_filtering", {})
 
-    raw_reads = int(before.get("total_reads", 0) or 0)
-    clean_reads = int(after.get("total_reads", 0) or 0)
+    raw_reads = _to_int(before.get("total_reads"))
+    clean_reads = _to_int(after.get("total_reads"))
 
-    q20_rate = float(after.get("q20_rate", 0.0) or 0.0)
-    q30_rate = float(after.get("q30_rate", 0.0) or 0.0)
-    gc_content = float(after.get("gc_content", 0.0) or 0.0)
+    q20_rate = _to_rate(after.get("q20_rate"))
+    q30_rate = _to_rate(after.get("q30_rate"))
+    gc_content = _to_rate(after.get("gc_content"))
 
     dup = data.get("duplication", {})
-    duplication_rate = float(dup.get("rate", 0.0) or 0.0)
+    duplication_rate = _to_rate(dup.get("rate"))
 
     adapter_cutting = data.get("adapter_cutting", {})
-    adapter_trimmed_reads = int(adapter_cutting.get("adapter_trimmed_reads", 0) or 0)
+    adapter_trimmed_reads = _to_int(adapter_cutting.get("adapter_trimmed_reads"))
 
     return {
         "raw_reads": raw_reads,

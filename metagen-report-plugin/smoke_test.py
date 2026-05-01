@@ -30,7 +30,27 @@ report = {
   'summary': {
     'sample_count':1,
     'alert_count': len(sample['alerts']),
-    'severe_alert_count': sum(1 for a in sample['alerts'] if a['severity']=='critical')
+    'severe_alert_count': sum(1 for a in sample['alerts'] if a['severity']=='critical'),
+    'avg_q30_rate': sample['qc'].get('q30_rate'),
+    'avg_classified_rate': sample['taxonomy'].get('classified_rate'),
+    'best_q30_sample_id': sample['sample_id'],
+    'best_classified_sample_id': sample['sample_id'],
+    'highest_hq_bins_sample_id': sample['sample_id'],
+    'largest_assembly_sample_id': sample['sample_id']
+  },
+  'comparison': {
+    'rows': [
+      {
+        'sample_id': sample['sample_id'],
+        'q30_rate': sample['qc'].get('q30_rate'),
+        'gc_content': sample['qc'].get('gc_content'),
+        'classified_rate': sample['taxonomy'].get('classified_rate'),
+        'high_quality_bins': sample['binning'].get('high_quality_bins'),
+        'medium_quality_bins': sample['binning'].get('medium_quality_bins'),
+        'n50': sample['assembly'].get('n50'),
+        'total_length': sample['assembly'].get('total_length')
+      }
+    ]
   }
 }
 
