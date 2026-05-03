@@ -3,16 +3,19 @@ import unittest
 from io import BytesIO
 from pathlib import Path
 
+from fastapi.testclient import TestClient
 from starlette.datastructures import UploadFile as StarletteUploadFile
 
+from apps.backend.main import app
 from apps.backend.api.routes_parse import ParseRequest, SampleInput, _is_upload_file, parse_payload
 from apps.backend.api.routes_rules import RulesRequest, evaluate
 from apps.backend.core.parser_kraken2 import parse_kraken2_report
-from apps.backend.core.report_builder import build_html, build_markdown, export_chart
+from apps.backend.core.report_builder import build_chart_specs, build_html, build_markdown, export_chart
 
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "apps" / "backend" / "templates" / "report_template.md.j2"
+PROJECTS_DIR = ROOT / "output" / "projects"
 
 
 class BackendRegressionTests(unittest.TestCase):
@@ -31,6 +34,112 @@ class BackendRegressionTests(unittest.TestCase):
         self.assertIsNone(sample["taxonomy"]["classified_rate"])
         self.assertEqual(sample["alerts"], [])
         self.assertEqual(evaluated["summary"]["alert_count"], 0)
+
+    def test_rules_evaluation_adds_structured_interpretation(self) -> None:
+        parsed = parse_payload(
+            ParseRequest(
+                fastp={
+                    "summary": {
+                        "after_filtering": {
+                            "q30_rate": 0.82,
+                            "gc_content": 0.72,
+                        }
+                    }
+                },
+                kraken2_report="20.00\t20\t20\tU\t0\tunclassified",
+                quast_report="N50\t8000\nTotal length\t100000",
+                checkm_tsv="Bin Id\tCompleteness\tContamination\nbin.1\t80\t7",
+            )
+        )
+
+        evaluated = evaluate(RulesRequest(report=parsed))
+        sample = evaluated["samples"][0]
+
+        self.assertGreaterEqual(evaluated["summary"]["alert_count"], 5)
+        self.assertIn("interpretation", evaluated)
+        self.assertIn("quality_judgement", sample)
+        self.assertTrue(evaluated["interpretation"]["recommendations"])
+        for alert in sample["alerts"]:
+            self.assertIn("problem", alert)
+            self.assertIn("evidence", alert)
+            self.assertIn("impact", alert)
+            self.assertIn("recommendation", alert)
+            self.assertNotIn("Taxonomic classification rate is low", alert["problem"])
+            self.assertTrue(alert["recommendation"].startswith("建议"))
+
+    def test_parse_payload_exports_unified_report_schema_fields(self) -> None:
+        parsed = parse_payload(
+            ParseRequest(
+                project_id="proj_deep",
+                project_name="Deep model project",
+                client="Client A",
+                subject="Gut microbiome",
+                sequencing={
+                    "platform": "NovaSeq 6000",
+                    "read_length": "PE150",
+                    "database_versions": {"kraken2": "2026.01"},
+                },
+                samples=[
+                    SampleInput(
+                        sample_id="S1",
+                        sample_name="Control 1",
+                        group="control",
+                        batch="B1",
+                        source="feces",
+                        raw_files=[{"path": "S1_R1.fastq.gz", "file_type": "fastq"}],
+                    ),
+                    SampleInput(sample_id="S2", group="treated", batch="B2", timepoint="D7"),
+                ],
+            )
+        )
+
+        self.assertEqual(parsed["schema_version"], "2.0")
+        self.assertEqual(parsed["project"]["project_name"], "Deep model project")
+        self.assertEqual(parsed["project"]["client"], "Client A")
+        self.assertEqual(parsed["project"]["sequencing"]["platform"], "NovaSeq 6000")
+        self.assertEqual(parsed["samples"][0]["sample_name"], "Control 1")
+        self.assertEqual(parsed["samples"][0]["raw_files"][0]["path"], "S1_R1.fastq.gz")
+        self.assertIn("function", parsed["samples"][0])
+        self.assertEqual(parsed["project"]["experimental_design"]["batches"], ["B1", "B2"])
+        self.assertEqual(len(parsed["project"]["experimental_design"]["groups"]), 2)
+        self.assertEqual(parsed["comparison"]["rows"][0]["group"], "control")
+        self.assertEqual(parsed["analysis_runs"][0]["run_id"], "S1-parse")
+
+    def test_report_json_schema_endpoint_exposes_contract(self) -> None:
+        client = TestClient(app)
+        response = client.get("/schema/report")
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["schema_version"], "2.0")
+        self.assertEqual(payload["schema"]["title"], "ProjectReport")
+        self.assertIn("Project", payload["schema"].get("$defs", {}))
+        self.assertIn("Evidence", payload["schema"].get("$defs", {}))
+
+    def test_rules_evaluation_adds_traceable_evidence(self) -> None:
+        parsed = parse_payload(
+            ParseRequest(
+                samples=[
+                    SampleInput(
+                        sample_id="S1",
+                        fastp={
+                            "summary": {
+                                "after_filtering": {
+                                    "q30_rate": 0.81,
+                                    "gc_content": 0.47,
+                                }
+                            }
+                        },
+                    )
+                ]
+            )
+        )
+        evaluated = evaluate(RulesRequest(report=parsed))
+
+        self.assertGreaterEqual(len(evaluated["evidence"]), 1)
+        self.assertEqual(evaluated["samples"][0]["alerts"][0]["evidence_id"], evaluated["evidence"][0]["evidence_id"])
+        self.assertEqual(evaluated["evidence"][0]["sample_id"], "S1")
+        self.assertEqual(evaluated["evidence"][0]["rule_code"], "QC_Q30_LOW")
 
     def test_kraken2_classified_rate_uses_unclassified_row(self) -> None:
         report_text = "\n".join(
@@ -697,6 +806,87 @@ class BackendRegressionTests(unittest.TestCase):
         self.assertEqual(output.suffix, ".svg")
         self.assertIn("<svg", output.read_text(encoding="utf-8"))
 
+    def test_chart_protocol_metadata_controls_rendering(self) -> None:
+        parsed = parse_payload(
+            ParseRequest(
+                custom_charts=[
+                    {
+                        "id": "taxonomy-stack-phylum",
+                        "type": "stacked_bar",
+                        "title": "Phylum stack",
+                        "section": "taxonomy_visual",
+                        "data_source": "taxonomy.abundance.phylum",
+                        "style": {"colors": ["#111111", "#222222"], "sort_by": "sample_id"},
+                        "caption": {
+                            "summary": "Protocol summary",
+                            "interpretation": "Protocol interpretation",
+                            "evidence": [{"metric": "taxonomy.abundance.phylum"}],
+                        },
+                        "data": {
+                            "samples": ["B", "A"],
+                            "series": [
+                                {"label": "P1", "values": [2, 1]},
+                                {"label": "P2", "values": [3, 4]},
+                            ],
+                        },
+                    },
+                    {
+                        "id": "hidden-chart",
+                        "type": "venn3",
+                        "include_in_report": False,
+                        "data": {"groups": []},
+                    },
+                ],
+            )
+        )
+
+        specs = build_chart_specs(parsed)
+        target = next(item for item in specs if item.chart_id == "taxonomy-stack-phylum")
+        self.assertEqual(target.section_key, "taxonomy_visual")
+        self.assertEqual(target.data_source, "taxonomy.abundance.phylum")
+        self.assertEqual(target.caption.summary, "Protocol summary")
+        self.assertIn("#111111", target.export_text or "")
+        self.assertIn("#222222", target.export_text or "")
+        self.assertNotIn("hidden-chart", [item.chart_id for item in specs])
+
+    def test_chart_specs_endpoint_exposes_traceable_chart_metadata(self) -> None:
+        parsed = parse_payload(
+            ParseRequest(
+                custom_charts=[
+                    {
+                        "id": "taxonomy-stack-phylum",
+                        "type": "stacked_bar",
+                        "title": "Phylum stack",
+                        "section": "taxonomy_visual",
+                        "data_source": "taxonomy.abundance.phylum",
+                        "caption": {
+                            "summary": "Protocol summary",
+                            "interpretation": "Protocol interpretation",
+                            "evidence": [{"metric": "taxonomy.abundance.phylum"}],
+                        },
+                        "data": {
+                            "samples": ["S1"],
+                            "series": [{"label": "P1", "values": [1]}],
+                        },
+                    }
+                ]
+            )
+        )
+
+        client = TestClient(app)
+        response = client.post(
+            "/report/charts/specs",
+            json={"report": parsed, "chart_type": "bar", "report_scope": "project"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        charts = response.json()["charts"]
+        target = next(item for item in charts if item["id"] == "taxonomy-stack-phylum")
+        self.assertEqual(target["section"], "taxonomy_visual")
+        self.assertEqual(target["data_source"], "taxonomy.abundance.phylum")
+        self.assertEqual(target["caption"]["summary"], "Protocol summary")
+        self.assertEqual(target["evidence"][0]["metric"], "taxonomy.abundance.phylum")
+
     def test_placeholder_asset_path_renders_template_hint(self) -> None:
         parsed = parse_payload(
             ParseRequest(
@@ -715,6 +905,90 @@ class BackendRegressionTests(unittest.TestCase):
 
         self.assertIn("模板占位图", markdown)
         self.assertIn("C:/path/to/function_species_heatmap.png", markdown)
+
+    def test_project_report_export_records_history_and_compare(self) -> None:
+        if PROJECTS_DIR.exists():
+            shutil.rmtree(PROJECTS_DIR)
+        PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
+        (PROJECTS_DIR / ".gitkeep").touch()
+
+        client = TestClient(app)
+        created = client.post("/projects", json={"id": "history-demo", "name": "History Demo"})
+        self.assertEqual(created.status_code, 200)
+        self.assertEqual(created.json()["project"]["id"], "history-demo")
+
+        report_v1 = parse_payload(ParseRequest(project_id="history-demo"))
+        report_v2 = parse_payload(
+            ParseRequest(
+                project_id="history-demo",
+                samples=[
+                    SampleInput(
+                        sample_id="S1",
+                        fastp={
+                            "summary": {
+                                "before_filtering": {"total_reads": 1000},
+                                "after_filtering": {"total_reads": 900, "q30_rate": 0.92},
+                            }
+                        },
+                    ),
+                    SampleInput(sample_id="S2", quast_report="N50\t42000\nTotal length\t2100000"),
+                ],
+            )
+        )
+
+        first = client.post(
+            "/projects/history-demo/report",
+            json={"report": report_v1, "fmt": "md", "report_scope": "project"},
+        )
+        second = client.post(
+            "/projects/history-demo/report",
+            json={"report": report_v2, "fmt": "html", "report_scope": "project"},
+        )
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(first.json()["export"]["id"], "v001")
+        self.assertEqual(second.json()["export"]["id"], "v002")
+        self.assertTrue(first.json()["export"]["exported_at"])
+
+        exports = client.get("/projects/history-demo/exports")
+        self.assertEqual(exports.status_code, 200)
+        self.assertEqual(len(exports.json()["exports"]), 2)
+
+        comparison = client.get("/projects/history-demo/exports/compare?base=v001&target=v002")
+        self.assertEqual(comparison.status_code, 200)
+        changes = comparison.json()["comparison"]["summary_changes"]
+        self.assertEqual(changes["sample_count"]["base"], 1)
+        self.assertEqual(changes["sample_count"]["target"], 2)
+
+    def test_project_file_upload_records_status_and_latest_report(self) -> None:
+        if PROJECTS_DIR.exists():
+            shutil.rmtree(PROJECTS_DIR)
+        PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
+        (PROJECTS_DIR / ".gitkeep").touch()
+
+        client = TestClient(app)
+        response = client.post(
+            "/projects/upload-demo/files",
+            files=[
+                (
+                    "files",
+                    (
+                        "S1_fastp.json",
+                        b'{"summary":{"after_filtering":{"q30_rate":0.91}}}',
+                        "application/json",
+                    ),
+                ),
+                ("files", ("notes.txt", b"not a supported parser", "text/plain")),
+            ],
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["parsed_count"], 1)
+        self.assertEqual(payload["skipped_count"], 1)
+        self.assertEqual(payload["files"][0]["status"], "parsed")
+        self.assertEqual(payload["files"][1]["status"], "skipped")
+        self.assertEqual(payload["report"]["summary"]["sample_count"], 1)
 
     def test_poster_grid_chart_can_be_generated_from_selected_charts(self) -> None:
         parsed = parse_payload(

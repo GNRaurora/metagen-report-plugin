@@ -19,3 +19,5 @@ output/charts/*
 !output/charts/.gitkeep
 output/cache/*
 !output/cache/.gitkeep
+output/projects/*
+!output/projects/.gitkeep

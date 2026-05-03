@@ -1,19 +1,18 @@
 :root {
-  --metagen-bg: #eef3f1;
-  --metagen-surface: #ffffff;
-  --metagen-surface-soft: #f7faf9;
-  --metagen-surface-tint: #edf7f4;
-  --metagen-border: rgba(26, 44, 52, 0.12);
-  --metagen-border-strong: rgba(15, 118, 110, 0.28);
-  --metagen-shadow: 0 10px 28px rgba(23, 37, 45, 0.08);
-  --metagen-shadow-soft: 0 4px 14px rgba(23, 37, 45, 0.06);
-  --metagen-ink: #14242b;
-  --metagen-muted: #64717b;
-  --metagen-accent: #0f766e;
-  --metagen-accent-strong: #0b4f4a;
-  --metagen-blue: #2563eb;
+  --metagen-bg: #edf2ef;
+  --metagen-ink: #15242b;
+  --metagen-muted: #63717a;
+  --metagen-panel: #ffffff;
+  --metagen-panel-soft: #f7faf8;
+  --metagen-line: rgba(21, 36, 43, 0.12);
+  --metagen-line-strong: rgba(43, 138, 126, 0.36);
+  --metagen-primary: #2b8a7e;
+  --metagen-primary-dark: #165a53;
+  --metagen-blue: #4f6fb5;
   --metagen-gold: #b7791f;
-  --metagen-danger: #b42318;
+  --metagen-red: #b42318;
+  --metagen-shadow: 0 14px 36px rgba(21, 36, 43, 0.09);
+  --metagen-soft-shadow: 0 6px 18px rgba(21, 36, 43, 0.06);
 }
 
 .jp-metagen-dashboard-shell *,
@@ -28,248 +27,269 @@
 .jp-metagen-dashboard-widget,
 .jp-metagen-dashboard-shell .jp-metagen-dashboard-widget,
 .jp-metagen-dashboard-widget.jp-ReactWidget,
-.jp-metagen-dashboard-shell .jp-metagen-dashboard-widget.jp-ReactWidget {
-  min-height: 0;
-  height: 100%;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-}
-
+.jp-metagen-dashboard-shell .jp-metagen-dashboard-widget.jp-ReactWidget,
 .jp-metagen-dashboard-shell .jp-MainAreaWidget-content {
   min-height: 0;
   height: 100%;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
+  overflow: hidden !important;
 }
 
-.jp-metagen-dashboard-shell .jp-ReactWidget,
-.jp-metagen-dashboard-shell .lm-Widget {
-  min-height: 0;
-}
-
-.metagen-scroll-frame {
-  height: 100%;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior: contain;
-  background: var(--metagen-bg);
-}
-
-.metagen-workbench {
+.metagen-flow-shell {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
   min-height: 100%;
-  overflow: visible;
-  padding: 20px;
+  height: 100%;
   color: var(--metagen-ink);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.76) 0%, rgba(238, 243, 241, 0.96) 46%, #eef3f1 100%),
-    repeating-linear-gradient(90deg, rgba(15, 118, 110, 0.045) 0 1px, transparent 1px 88px);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(237, 242, 239, 0.96)),
+    repeating-linear-gradient(90deg, rgba(43, 138, 126, 0.045) 0 1px, transparent 1px 96px);
   font-family: "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  overflow: hidden;
 }
 
-.metagen-shell-card {
+.metagen-flow-sidebar {
+  min-height: 0;
+  overflow: auto;
+  border-color: var(--metagen-line);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(12px);
+}
+
+.metagen-flow-sidebar {
+  border-right: 1px solid var(--metagen-line);
   padding: 18px;
-  border: 1px solid var(--metagen-border);
-  border-radius: 8px;
-  background: var(--metagen-surface);
-  box-shadow: var(--metagen-shadow-soft);
 }
 
-.metagen-hero-card {
+.metagen-flow-main {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px;
+}
+
+.metagen-brand {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 6px 22px;
+}
+
+.metagen-brand > span {
   display: grid;
-  gap: 18px;
-  margin-bottom: 14px;
-  padding: 22px;
-  color: #f7fffd;
-  background:
-    linear-gradient(135deg, rgba(14, 95, 88, 0.96), rgba(20, 36, 43, 0.96)),
-    var(--metagen-accent-strong);
-  box-shadow: 0 16px 34px rgba(15, 78, 74, 0.18);
-}
-
-.metagen-hero-card h1,
-.metagen-card-header h2 {
-  margin: 0;
-  line-height: 1.18;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--metagen-primary);
+  color: #f7fffc;
+  font-weight: 900;
   letter-spacing: 0;
 }
 
-.metagen-hero-card h1 {
-  font-size: 30px;
-  font-weight: 800;
+.metagen-brand strong,
+.metagen-brand small {
+  display: block;
 }
 
-.metagen-hero-card .metagen-field span {
-  color: rgba(247, 255, 253, 0.76);
-}
-
-.metagen-hero-card .metagen-field input,
-.metagen-hero-card .metagen-field select {
-  border-color: rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.11);
-  color: #ffffff;
-}
-
-.metagen-hero-card .metagen-field input::placeholder {
-  color: rgba(255, 255, 255, 0.62);
-}
-
-.metagen-hero-card .metagen-field select option {
-  color: var(--metagen-ink);
-}
-
-.metagen-eyebrow,
-.metagen-section-tag {
-  margin: 0 0 8px;
-  color: var(--metagen-accent);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.metagen-hero-card .metagen-section-tag {
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.metagen-subtitle {
-  max-width: 72ch;
-  margin: 10px 0 0;
+.metagen-brand small,
+.metagen-step-nav small,
+.metagen-panel-head p,
+.metagen-status-row span,
+.metagen-form-grid span,
+.metagen-field-only span,
+.metagen-editor-list small {
   color: var(--metagen-muted);
-  line-height: 1.7;
 }
 
-.metagen-hero-grid,
-.metagen-summary-grid,
-.metagen-mini-kpis,
-.metagen-current-sample,
-.metagen-editor-grid {
+.metagen-step-nav {
   display: grid;
-  gap: 12px;
+  gap: 8px;
 }
 
-.metagen-hero-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.metagen-step-nav button {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 2px 10px;
+  width: 100%;
+  min-height: 72px;
+  padding: 11px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.metagen-step-nav button:hover {
+  transform: translateY(-1px);
+  background: rgba(43, 138, 126, 0.07);
+}
+
+.metagen-step-nav button.is-active {
+  border-color: var(--metagen-line-strong);
+  background: #ffffff;
+  box-shadow: var(--metagen-soft-shadow);
+}
+
+.metagen-step-nav button > span {
+  grid-row: span 2;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid var(--metagen-line);
+  border-radius: 8px;
+  color: var(--metagen-primary-dark);
+  font-weight: 800;
+}
+
+.metagen-step-nav button.is-done > span {
+  border-color: transparent;
+  background: rgba(43, 138, 126, 0.14);
+}
+
+.metagen-step-nav strong,
+.metagen-step-nav small {
+  min-width: 0;
+}
+
+.metagen-topbar {
+  display: flex;
+  gap: 18px;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 14px;
+  padding: 18px;
+  border: 1px solid var(--metagen-line);
+  border-radius: 8px;
+  background:
+    linear-gradient(135deg, #15312f, #17242b);
+  color: #f7fffc;
+  box-shadow: var(--metagen-shadow);
+}
+
+.metagen-topbar p,
+.metagen-topbar h1 {
+  margin: 0;
+}
+
+.metagen-topbar p {
+  color: rgba(247, 255, 252, 0.68);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.metagen-topbar h1 {
+  margin-top: 4px;
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+
+.metagen-topbar-controls {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(140px, 190px) auto;
+  gap: 10px;
   align-items: end;
-  column-gap: 16px;
-  row-gap: 12px;
-  overflow: hidden;
 }
 
-.metagen-hero-grid > .metagen-field {
-  width: auto !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  overflow: hidden;
+.metagen-topbar-controls label {
+  display: grid;
+  gap: 6px;
 }
 
-.metagen-hero-grid .metagen-field input,
-.metagen-hero-grid .metagen-field select {
-  display: block !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
+.metagen-topbar-controls span {
+  color: rgba(247, 255, 252, 0.72);
+  font-size: 12px;
+  font-weight: 700;
 }
 
-.metagen-summary-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.metagen-topbar input {
+  min-height: 38px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  padding: 0 11px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font: inherit;
+}
+
+.metagen-status-row,
+.metagen-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
   margin-bottom: 14px;
 }
 
-.metagen-main-grid,
-.metagen-preview-layout {
+.metagen-status-row div,
+.metagen-kpi-grid div {
+  min-height: 76px;
+  padding: 13px 14px;
+  border: 1px solid var(--metagen-line);
+  border-radius: 8px;
+  background: var(--metagen-panel);
+  box-shadow: var(--metagen-soft-shadow);
+}
+
+.metagen-status-row strong,
+.metagen-kpi-grid strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 18px;
+}
+
+.metagen-stage-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.9fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   align-items: start;
 }
 
-.metagen-column {
-  display: grid;
-  gap: 14px;
+.metagen-span-2 {
+  grid-column: span 2;
 }
 
-.metagen-card-header {
+.metagen-span-3 {
+  grid-column: 1 / -1;
+}
+
+.metagen-panel {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--metagen-line);
+  border-radius: 8px;
+  background: var(--metagen-panel);
+  box-shadow: var(--metagen-soft-shadow);
+}
+
+.metagen-panel-head {
   display: flex;
+  gap: 12px;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
   margin-bottom: 14px;
 }
 
-.metagen-card-header h2 {
+.metagen-panel-head p,
+.metagen-panel-head h2 {
+  margin: 0;
+}
+
+.metagen-panel-head p {
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.metagen-panel-head h2 {
   font-size: 20px;
-  font-weight: 780;
-}
-
-.metagen-field,
-.metagen-textarea-card {
-  display: grid;
-  gap: 7px;
-  min-width: 0;
-}
-
-.metagen-field span,
-.metagen-textarea-card span,
-.metagen-stat-card span,
-.metagen-mini-kpis span,
-.metagen-current-sample span,
-.metagen-muted {
-  color: var(--metagen-muted);
-}
-
-.metagen-field input,
-.metagen-field select,
-.metagen-textarea-card input,
-.metagen-textarea-card textarea {
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
-  border: 1px solid var(--metagen-border);
-  border-radius: 8px;
-  background: var(--metagen-surface);
-  color: var(--metagen-ink);
-  font: inherit;
-  outline: none;
-  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
-}
-
-.metagen-field input:focus,
-.metagen-field select:focus,
-.metagen-textarea-card input:focus,
-.metagen-textarea-card textarea:focus,
-.metagen-report-section-editor:focus {
-  border-color: var(--metagen-border-strong);
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
-}
-
-.metagen-field input,
-.metagen-field select,
-.metagen-textarea-card input {
-  min-height: 40px;
-  padding: 0 12px;
-}
-
-.metagen-textarea-card {
-  padding: 12px;
-  border: 1px solid var(--metagen-border);
-  border-radius: 8px;
-  background: var(--metagen-surface-soft);
-}
-
-.metagen-textarea-card textarea {
-  min-height: 170px;
-  padding: 12px;
-  resize: vertical;
-}
-
-.metagen-toolbar,
-.metagen-selection-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
+  line-height: 1.2;
+  letter-spacing: 0;
 }
 
 .metagen-button {
@@ -277,195 +297,300 @@
   align-items: center;
   justify-content: center;
   min-height: 38px;
-  border: 1px solid var(--metagen-border);
+  border: 1px solid var(--metagen-line);
   border-radius: 8px;
   padding: 8px 13px;
   background: #ffffff;
   color: var(--metagen-ink);
   cursor: pointer;
   font: inherit;
-  font-weight: 700;
-  box-shadow: none;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
-}
-
-.metagen-button:hover,
-.metagen-sample-tile:hover {
-  transform: translateY(-1px);
+  font-weight: 800;
+  transition: transform 150ms ease, border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
 }
 
 .metagen-button:hover {
-  border-color: var(--metagen-border-strong);
-  box-shadow: var(--metagen-shadow-soft);
+  transform: translateY(-1px);
+  border-color: var(--metagen-line-strong);
+  box-shadow: var(--metagen-soft-shadow);
 }
 
 .metagen-button--primary {
   border-color: transparent;
-  background: var(--metagen-accent);
-  color: #f7fffd;
-  box-shadow: 0 8px 18px rgba(15, 118, 110, 0.2);
+  background: var(--metagen-primary);
+  color: #f7fffc;
 }
 
 .metagen-button--primary:hover {
-  background: var(--metagen-accent-strong);
+  background: var(--metagen-primary-dark);
 }
 
-.metagen-hero-card .metagen-button {
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.12);
-  color: #f7fffd;
+.metagen-full {
+  width: 100%;
+  margin-top: 12px;
 }
 
-.metagen-hero-card .metagen-button--primary {
-  background: #ffffff;
-  color: var(--metagen-accent-strong);
-}
-
-.metagen-workspace-switch {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+.metagen-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 14px;
-  padding: 10px;
-  border: 1px solid var(--metagen-border);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: var(--metagen-shadow-soft);
-  backdrop-filter: blur(10px);
 }
 
-.metagen-view-button {
-  min-width: 120px;
-  justify-content: center;
-  background: transparent;
+.metagen-file-button {
+  position: relative;
+  overflow: hidden;
 }
 
-.metagen-view-button.is-active {
-  border-color: transparent;
-  background: var(--metagen-accent);
-  color: #f6fffd;
-}
-
-.metagen-status-chip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 38px;
-  padding: 0 12px;
-  border: 1px solid rgba(15, 118, 110, 0.15);
-  border-radius: 8px;
-  background: var(--metagen-surface-tint);
-  color: var(--metagen-accent-strong);
-  font-weight: 700;
-}
-
-.metagen-hidden-input {
+.metagen-file-button input {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  inset: 0;
   opacity: 0;
-  overflow: hidden;
-  pointer-events: none;
+  cursor: pointer;
 }
 
-.metagen-file-picker-label {
-  position: relative;
+.metagen-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.metagen-stat-card {
-  position: relative;
-  min-height: 118px;
-  padding: 16px;
-  overflow: hidden;
+.metagen-form-grid label,
+.metagen-field-only,
+.metagen-editor-list label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
 }
 
-.metagen-stat-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: linear-gradient(90deg, var(--metagen-accent), var(--metagen-blue), var(--metagen-gold));
+.metagen-form-grid input,
+.metagen-form-grid select,
+.metagen-form-grid textarea,
+.metagen-field-only select,
+.metagen-field-only input,
+.metagen-field-only textarea,
+.metagen-json-editor,
+.metagen-editor-list textarea {
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid var(--metagen-line);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--metagen-ink);
+  font: inherit;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
-.metagen-stat-card strong {
-  display: block;
-  margin: 8px 0 8px;
-  font-size: 28px;
-  line-height: 1;
+.metagen-form-grid input,
+.metagen-form-grid select,
+.metagen-field-only select,
+.metagen-field-only input {
+  min-height: 40px;
+  padding: 0 12px;
 }
 
-.metagen-stat-card p {
-  margin: 0;
+.metagen-form-grid textarea,
+.metagen-field-only textarea,
+.metagen-json-editor,
+.metagen-editor-list textarea {
+  min-height: 112px;
+  padding: 11px 12px;
+  resize: vertical;
+}
+
+.metagen-json-editor {
+  min-height: 360px;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
   line-height: 1.55;
 }
 
-.metagen-wide-card {
-  margin-top: 14px;
+.metagen-json-editor--short {
+  min-height: 220px;
 }
 
-.metagen-sample-list,
-.metagen-log-list,
-.metagen-option-grid,
-.metagen-checklist,
-.metagen-selection-list,
-.metagen-blueprint-list,
-.metagen-report-chart-list {
+.metagen-form-grid input:focus,
+.metagen-form-grid select:focus,
+.metagen-form-grid textarea:focus,
+.metagen-field-only select:focus,
+.metagen-field-only textarea:focus,
+.metagen-json-editor:focus,
+.metagen-editor-list textarea:focus {
+  border-color: var(--metagen-line-strong);
+  box-shadow: 0 0 0 3px rgba(43, 138, 126, 0.12);
+}
+
+.metagen-wide {
+  grid-column: 1 / -1;
+}
+
+.metagen-list,
+.metagen-checks,
+.metagen-chart-pick-grid,
+.metagen-protocol-list,
+.metagen-chart-spec-grid,
+.metagen-editor-list {
   display: grid;
   gap: 10px;
 }
 
-.metagen-sample-tile,
-.metagen-check-item,
-.metagen-log-item,
-.metagen-blueprint-card,
-.metagen-report-chart-card,
-.metagen-mini-kpis div,
-.metagen-current-sample div,
-.metagen-empty-card,
-.metagen-generator-panel {
-  border: 1px solid var(--metagen-border);
-  border-radius: 8px;
-  background: var(--metagen-surface-soft);
+.metagen-chart-pick-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.metagen-sample-tile {
+.metagen-protocol-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.metagen-protocol-tile,
+.metagen-chart-spec-card {
   display: grid;
   gap: 8px;
-  padding: 14px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--metagen-line);
+  border-radius: 8px;
+  background: var(--metagen-panel-soft);
+  color: inherit;
   text-align: left;
+}
+
+.metagen-protocol-tile {
   cursor: pointer;
-  font: inherit;
-  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
-.metagen-sample-tile.is-active {
-  border-color: var(--metagen-border-strong);
+.metagen-protocol-tile:hover,
+.metagen-protocol-tile.is-active {
+  border-color: var(--metagen-line-strong);
   background: #ffffff;
-  box-shadow: var(--metagen-shadow-soft);
+  box-shadow: var(--metagen-soft-shadow);
 }
 
-.metagen-sample-tile-top,
-.metagen-sample-tile-actions {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  align-items: center;
-}
-
-.metagen-sample-tile p {
-  margin: 0;
+.metagen-protocol-tile span,
+.metagen-protocol-tile small,
+.metagen-chart-spec-card span,
+.metagen-chart-spec-card p {
   color: var(--metagen-muted);
 }
 
-.metagen-linklike {
-  color: var(--metagen-blue);
-  font-weight: 700;
+.metagen-chart-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.metagen-editor-grid {
+.metagen-chart-editor-wide {
+  grid-column: 1 / -1;
+}
+
+.metagen-chart-spec-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.metagen-chart-spec-card dl {
+  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.metagen-chart-spec-card dl div {
+  min-width: 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.metagen-chart-spec-card dt,
+.metagen-chart-spec-card dd {
+  margin: 0;
+}
+
+.metagen-chart-spec-card dt {
+  color: var(--metagen-muted);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.metagen-chart-spec-card dd {
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
+}
+
+.metagen-list-tile,
+.metagen-empty,
+.metagen-alert,
+.metagen-log,
+.metagen-next-card,
+.metagen-export-result {
+  border: 1px solid var(--metagen-line);
+  border-radius: 8px;
+  background: var(--metagen-panel-soft);
+}
+
+button.metagen-list-tile {
+  width: 100%;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.metagen-list-tile {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+}
+
+.metagen-list-tile.is-active {
+  border-color: var(--metagen-line-strong);
+  background: #ffffff;
+}
+
+.metagen-list-tile span,
+.metagen-list-tile small,
+.metagen-alert span,
+.metagen-alert small {
+  color: var(--metagen-muted);
+}
+
+.metagen-empty,
+.metagen-log,
+.metagen-next-card,
+.metagen-export-result {
+  padding: 12px;
+  color: var(--metagen-muted);
+}
+
+.metagen-file-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.metagen-file-strip span,
+.metagen-file-strip code {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  border-radius: 8px;
+  padding: 4px 9px;
+}
+
+.metagen-file-strip span {
+  background: rgba(43, 138, 126, 0.12);
+  color: var(--metagen-primary-dark);
+  font-weight: 800;
+}
+
+.metagen-file-strip code {
+  border: 1px solid var(--metagen-line);
+  background: #ffffff;
+  font-family: "Cascadia Code", Consolas, monospace;
 }
 
 .metagen-table-wrap {
@@ -476,16 +601,16 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  border: 1px solid var(--metagen-border);
-  border-radius: 8px;
   overflow: hidden;
+  border: 1px solid var(--metagen-line);
+  border-radius: 8px;
   background: #ffffff;
 }
 
 .metagen-table th,
 .metagen-table td {
-  padding: 11px 12px;
-  border-bottom: 1px solid rgba(26, 44, 52, 0.08);
+  padding: 10px 11px;
+  border-bottom: 1px solid rgba(21, 36, 43, 0.08);
   text-align: left;
   white-space: nowrap;
 }
@@ -495,179 +620,14 @@
 }
 
 .metagen-table th {
-  background: #eef3f1;
-  color: #344650;
-  font-weight: 800;
+  background: #edf2ef;
+  color: #31444d;
+  font-weight: 900;
 }
 
-.metagen-mini-kpis {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 14px;
-}
-
-.metagen-mini-kpis div,
-.metagen-current-sample div {
-  min-height: 86px;
-  padding: 14px;
-}
-
-.metagen-mini-kpis strong,
-.metagen-current-sample strong {
-  display: block;
-  margin-top: 8px;
-  font-size: 18px;
-}
-
-.metagen-current-sample {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.metagen-empty-card {
-  padding: 14px 16px;
-  color: var(--metagen-muted);
-}
-
-.metagen-generator-summary {
-  padding: 16px;
-  border: 1px solid rgba(37, 99, 235, 0.14);
-  background: linear-gradient(180deg, #f4f8ff, #ffffff);
-}
-
-.metagen-generator-summary strong {
-  color: #12303b;
-}
-
-.metagen-generator-summary-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.metagen-workspace-hint {
-  margin-bottom: 14px;
-  border-color: rgba(15, 118, 110, 0.16);
-  background: var(--metagen-surface-tint);
-}
-
-.metagen-blueprint-card {
-  padding: 13px 14px;
-}
-
-.metagen-blueprint-card strong {
-  display: block;
-  margin-bottom: 6px;
-}
-
-.metagen-check-item {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 11px;
-  align-items: start;
-  padding: 12px;
-}
-
-.metagen-check-item input {
-  margin-top: 4px;
-  accent-color: var(--metagen-accent);
-}
-
-.metagen-check-item strong {
-  display: block;
-  margin-bottom: 4px;
-}
-
-.metagen-check-item p {
-  margin: 0;
-  color: var(--metagen-muted);
-  line-height: 1.5;
-}
-
-.metagen-check-item.is-disabled {
-  opacity: 0.55;
-}
-
-.metagen-auto-primary-block {
-  display: grid;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.metagen-auto-primary-block .metagen-scroll-list {
-  max-height: 168px;
-}
-
-.metagen-scroll-list {
-  max-height: 420px;
+.metagen-code {
   overflow: auto;
-  padding-right: 4px;
-}
-
-.metagen-charts-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.8fr) minmax(320px, 0.92fr);
-  gap: 14px;
-  align-items: start;
-}
-
-.metagen-charts-main,
-.metagen-charts-side {
-  display: grid;
-  gap: 14px;
-}
-
-.metagen-compact-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.metagen-action-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) repeat(2, minmax(280px, 1fr));
-  gap: 14px;
-  align-items: start;
-}
-
-.metagen-chart-workflow-grid,
-.metagen-chart-selection-layout,
-.metagen-chart-reference-grid,
-.metagen-catalog-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  align-items: start;
-}
-
-.metagen-preview-rail {
-  position: static;
-}
-
-.metagen-preview-pill {
-  padding: 8px 10px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.metagen-preview-pill.is-enabled {
-  background: rgba(15, 118, 110, 0.12);
-  color: var(--metagen-accent-strong);
-}
-
-.metagen-preview-pill.is-disabled {
-  background: rgba(100, 113, 123, 0.12);
-  color: var(--metagen-muted);
-}
-
-.metagen-log-item {
-  padding: 11px 12px;
-  color: #334650;
-}
-
-.metagen-pre {
-  overflow: auto;
-  max-height: 360px;
+  max-height: 430px;
   margin: 0;
   padding: 14px;
   border-radius: 8px;
@@ -678,219 +638,268 @@
   line-height: 1.6;
 }
 
-.metagen-template-toolbar {
+.metagen-code--small {
+  max-height: 260px;
+}
+
+.metagen-alert {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px;
+  padding: 12px;
+}
+
+.metagen-alert strong {
+  color: var(--metagen-red);
+}
+
+.metagen-check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 10px;
-  align-items: end;
-  margin-bottom: 14px;
+  align-items: start;
+  padding: 11px;
+  border: 1px solid var(--metagen-line);
+  border-radius: 8px;
+  background: var(--metagen-panel-soft);
 }
 
-.metagen-generator-grid {
+.metagen-check input {
+  margin-top: 3px;
+  accent-color: var(--metagen-primary);
+}
+
+.metagen-check span {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 4px;
+  min-width: 0;
+  font-weight: 800;
 }
 
-.metagen-generator-panel {
-  padding: 16px;
-  background: #ffffff;
+.metagen-check small {
+  color: var(--metagen-muted);
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
-.metagen-generator-panel h3 {
-  margin: 0 0 12px;
-  font-size: 18px;
-  color: #12303b;
+.metagen-editor-list label {
+  padding: 12px;
+  border: 1px solid var(--metagen-line);
+  border-radius: 8px;
+  background: var(--metagen-panel-soft);
 }
 
-.metagen-report-paper-preview {
-  max-width: 980px;
+.metagen-editor-list span {
+  display: grid;
+  gap: 4px;
+  font-weight: 800;
+}
+
+.metagen-editor-list small {
+  font-weight: 500;
+}
+
+.metagen-report-preview {
+  max-width: 900px;
   margin: 0 auto;
-  padding: 32px 38px 44px;
-  border: 1px solid rgba(145, 167, 184, 0.28);
+  padding: 34px 42px;
+  border: 1px solid rgba(21, 36, 43, 0.14);
   border-radius: 8px;
   background: #ffffff;
   box-shadow: var(--metagen-shadow);
 }
 
-.metagen-report-title-block {
+.metagen-report-preview h1 {
+  margin: 0 0 22px;
+  text-align: center;
+  font-size: 30px;
+  letter-spacing: 0;
+}
+
+.metagen-preview-meta {
   display: grid;
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
   margin-bottom: 24px;
 }
 
-.metagen-report-title-input {
-  width: 100%;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: #102833;
-  font-size: 32px;
-  line-height: 1.25;
-  font-weight: 800;
-  text-align: center;
-}
-
-.metagen-report-section + .metagen-report-section {
-  margin-top: 24px;
-}
-
-.metagen-report-section h2,
-.metagen-report-section h3 {
-  margin: 0 0 12px;
-  color: #1f3442;
-  line-height: 1.28;
-}
-
-.metagen-report-section h2 {
-  font-size: 26px;
-}
-
-.metagen-report-section h3 {
-  font-size: 20px;
-}
-
-.metagen-report-section-editor {
-  width: 100%;
-  min-height: 120px;
-  padding: 10px;
-  border: 1px solid transparent;
+.metagen-preview-meta span {
+  min-width: 0;
+  padding: 9px 10px;
   border-radius: 8px;
-  outline: none;
-  resize: vertical;
-  background: transparent;
-  color: #334155;
-  font: inherit;
-  line-height: 1.8;
-}
-
-.metagen-report-section-note {
-  margin-top: 10px;
-  padding: 12px 14px;
-  border-radius: 8px;
-  background: var(--metagen-surface-soft);
+  background: var(--metagen-panel-soft);
   color: var(--metagen-muted);
+  overflow-wrap: anywhere;
 }
 
-.metagen-report-chart-placeholder {
-  margin-top: 14px;
-  padding: 16px 18px;
-  border: 1px dashed rgba(15, 118, 110, 0.28);
-  border-radius: 8px;
-  background: var(--metagen-surface-tint);
-  color: var(--metagen-accent-strong);
-  text-align: center;
-  font-weight: 700;
+.metagen-report-preview section + section {
+  margin-top: 18px;
 }
 
-.metagen-report-chart-area {
-  margin-top: 14px;
+.metagen-report-preview h3 {
+  margin: 0 0 8px;
 }
 
-.metagen-report-chart-toolbar,
-.metagen-report-chart-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.metagen-report-preview p {
+  margin: 0;
+  color: var(--metagen-muted);
+  line-height: 1.75;
+  text-wrap: pretty;
 }
 
-.metagen-report-chart-list {
+.metagen-preview-text {
+  white-space: pre-wrap;
+}
+
+.metagen-preview-kpis,
+.metagen-preview-chart-list,
+.metagen-preview-alerts,
+.metagen-preview-sample-grid,
+.metagen-preview-version-grid {
+  display: grid;
+  gap: 10px;
   margin-top: 12px;
 }
 
-.metagen-report-chart-card {
-  padding: 14px;
+.metagen-preview-kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-.metagen-report-chart-thumb {
+.metagen-preview-sample-grid,
+.metagen-preview-version-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.metagen-preview-kpis div,
+.metagen-preview-chart-list div,
+.metagen-preview-alerts div,
+.metagen-preview-sample-card,
+.metagen-preview-version-grid div {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--metagen-line);
+  border-radius: 8px;
+  background: var(--metagen-panel-soft);
+}
+
+.metagen-preview-kpis span,
+.metagen-preview-chart-list span,
+.metagen-preview-alerts small,
+.metagen-preview-sample-card span,
+.metagen-preview-version-grid span {
   display: block;
-  width: 100%;
-  margin-top: 12px;
-  border-radius: 8px;
-  border: 1px solid var(--metagen-border);
-  background: #ffffff;
+  margin-top: 4px;
+  color: var(--metagen-muted);
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 1480px) {
-  .metagen-preview-layout,
-  .metagen-charts-layout,
-  .metagen-compact-grid,
-  .metagen-action-grid,
-  .metagen-chart-workflow-grid,
-  .metagen-chart-selection-layout,
-  .metagen-chart-reference-grid {
-    grid-template-columns: 1fr;
+.metagen-preview-kpis strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 18px;
+}
+
+.metagen-preview-alerts strong {
+  color: var(--metagen-red);
+}
+
+.metagen-preview-sample-card strong,
+.metagen-preview-version-grid strong {
+  display: block;
+  color: var(--metagen-ink);
+  overflow-wrap: anywhere;
+}
+
+.metagen-next-card {
+  color: var(--metagen-primary-dark);
+  background: rgba(43, 138, 126, 0.1);
+  font-weight: 800;
+  line-height: 1.6;
+}
+
+@media (max-width: 1500px) {
+  .metagen-flow-shell {
+    grid-template-columns: 250px minmax(0, 1fr);
+  }
+
+  .metagen-stage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .metagen-span-3 {
+    grid-column: 1 / -1;
   }
 }
 
-@media (max-width: 1200px) {
-  .metagen-hero-grid,
-  .metagen-summary-grid,
-  .metagen-main-grid,
-  .metagen-editor-grid,
-  .metagen-mini-kpis,
-  .metagen-current-sample,
-  .metagen-generator-grid,
-  .metagen-catalog-grid,
-  .metagen-generator-summary-grid,
-  .metagen-compact-grid,
-  .metagen-action-grid,
-  .metagen-preview-layout,
-  .metagen-chart-workflow-grid,
-  .metagen-chart-selection-layout,
-  .metagen-chart-reference-grid,
-  .metagen-charts-layout {
+@media (max-width: 1120px) {
+  .metagen-flow-shell {
+    grid-template-columns: 1fr;
+    overflow: auto;
+  }
+
+  .metagen-flow-sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--metagen-line);
+  }
+
+  .metagen-step-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .metagen-flow-main {
+    overflow: visible;
+  }
+
+  .metagen-topbar,
+  .metagen-panel-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .metagen-topbar-controls,
+  .metagen-status-row,
+  .metagen-kpi-grid,
+  .metagen-preview-kpis,
+  .metagen-preview-meta,
+  .metagen-preview-sample-grid,
+  .metagen-preview-version-grid,
+  .metagen-stage-grid,
+  .metagen-chart-pick-grid,
+  .metagen-protocol-list,
+  .metagen-chart-spec-grid,
+  .metagen-chart-editor-grid,
+  .metagen-form-grid {
     grid-template-columns: 1fr;
   }
 
-  .metagen-template-toolbar {
-    grid-template-columns: 1fr;
+  .metagen-span-2,
+  .metagen-span-3,
+  .metagen-wide {
+    grid-column: auto;
   }
 }
 
-@media (max-width: 760px) {
-  .metagen-workbench {
+@media (max-width: 720px) {
+  .metagen-flow-sidebar,
+  .metagen-flow-main {
     padding: 12px;
   }
 
-  .metagen-hero-card {
-    padding: 18px;
+  .metagen-step-nav {
+    grid-template-columns: 1fr;
   }
 
-  .metagen-hero-card h1 {
+  .metagen-topbar h1 {
     font-size: 24px;
   }
 
-  .metagen-card-header,
-  .metagen-toolbar,
-  .metagen-sample-tile-top,
-  .metagen-sample-tile-actions,
-  .metagen-report-chart-toolbar,
-  .metagen-report-chart-card-head {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
   .metagen-button,
-  .metagen-status-chip {
+  .metagen-actions {
     width: 100%;
-    justify-content: center;
   }
 
-  .metagen-workspace-switch {
-    position: static;
-  }
-
-  .metagen-view-button {
-    min-width: 0;
-  }
-
-  .metagen-report-paper-preview {
-    padding: 22px 16px 30px;
-  }
-
-  .metagen-report-title-input {
-    font-size: 26px;
+  .metagen-report-preview {
+    padding: 22px 16px;
   }
 }

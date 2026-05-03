@@ -7,7 +7,7 @@ import math
 import mimetypes
 import shutil
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -15,6 +15,11 @@ from typing import Any
 from jinja2 import Environment
 import markdown as markdown_lib
 from markdown.extensions.toc import slugify_unicode
+
+from apps.backend.core.charts.explain import caption_from_payload, merge_caption_explanation
+from apps.backend.core.charts.presets import BUILT_IN_CHART_TYPES
+from apps.backend.core.charts.schema import ChartCaption, ChartSpec, normalize_chart_protocol
+from apps.backend.core.interpreter import chart_explanation, interpret_report
 
 MISSING_VALUE = "未提供"
 
@@ -24,8 +29,6 @@ CHART_TYPE_LABELS = {
     "radar": "雷达图",
     "cca_rda": "CCA/RDA 排序图",
 }
-BUILT_IN_CHART_TYPES = ("bar", "line", "radar", "cca_rda")
-
 REPORT_SCOPE_LABELS = {
     "project": "综合项目报告",
     "fastp": "fastp 质控报告",
@@ -584,6 +587,12 @@ class ChartSpec:
     section_description: str = "系统内置的项目级比较图表。"
     report_stage_key: str = ""
     report_stage_title: str = ""
+    chart_type: str = ""
+    data_source: str = ""
+    style: dict[str, Any] = field(default_factory=dict)
+    caption: ChartCaption = field(default_factory=ChartCaption)
+    evidence: list[Any] = field(default_factory=list)
+    include_in_report: bool = True
 
 
 def _escape(value: Any) -> str:
@@ -704,6 +713,8 @@ def _filter_report_for_export(report: dict[str, Any], report_options: dict[str, 
     ordination_types = {"cca_rda", "ordination", "species_ordination"}
     for item in custom_charts:
         if not isinstance(item, dict):
+            continue
+        if item.get("include_in_report") is False:
             continue
         chart_type = str(item.get("type") or item.get("kind") or "asset").lower()
         if chart_type in ordination_types and not options["include_ordination"]:
@@ -958,7 +969,78 @@ def _apply_chart_metadata(chart: ChartSpec, spec: dict[str, Any], default_sectio
     section_key = spec.get("section_key") or spec.get("section") or spec.get("category_key")
     section_title = spec.get("section_title") or spec.get("section_name") or spec.get("category") or default_section_title
     section_description = spec.get("section_description") or spec.get("group_description") or ""
+    chart.chart_type = str(spec.get("type") or spec.get("kind") or chart.chart_type or "")
+    chart.data_source = str(spec.get("data_source") or "")
+    chart.style = spec.get("style") if isinstance(spec.get("style"), dict) else {}
+    chart.caption = caption_from_payload(spec, chart.description)
+    chart.evidence = chart.caption.evidence
+    chart.include_in_report = bool(spec.get("include_in_report", True))
+    if chart.caption.summary:
+        chart.description = chart.caption.summary
+    if chart.caption.interpretation:
+        chart.explanation = chart.caption.interpretation
     return _apply_chart_section(chart, section_key=section_key, section_title=section_title, section_description=section_description)
+
+
+def _palette_from_style(style: dict[str, Any]) -> list[str]:
+    palette = style.get("color_palette") or style.get("colors") or style.get("group_colors")
+    if isinstance(palette, str):
+        palette = [item.strip() for item in palette.split(",")]
+    if not isinstance(palette, list):
+        return []
+    return [str(item).strip() for item in palette if str(item).strip()]
+
+
+def _apply_style_to_payload(chart_type: str, payload: dict[str, Any], style: dict[str, Any]) -> dict[str, Any]:
+    if not style:
+        return payload
+    data = copy.deepcopy(payload)
+    palette = _palette_from_style(style)
+    color_targets = ("series", "groups", "nodes", "segments", "items")
+    for key in color_targets:
+        items = data.get(key)
+        if palette and isinstance(items, list):
+            for index, item in enumerate(items):
+                if isinstance(item, dict):
+                    item["color"] = palette[index % len(palette)]
+
+    sort_by = str(style.get("sort_by") or style.get("sort") or "").lower()
+    if chart_type in {"stacked_bar", "taxonomy_rank_stack", "top_taxa_stack"} and sort_by in {"sample_id", "total_desc", "total_asc"}:
+        samples = data.get("samples")
+        series = data.get("series")
+        if isinstance(samples, list) and isinstance(series, list):
+            sample_order = list(range(len(samples)))
+            if sort_by == "sample_id":
+                sample_order.sort(key=lambda index: str(samples[index]))
+            else:
+                def total_at(index: int) -> float:
+                    return sum(_safe_float(item.get("values", [None] * len(samples))[index]) or 0.0 for item in series if isinstance(item, dict))
+
+                sample_order.sort(key=total_at, reverse=sort_by == "total_desc")
+            data["samples"] = [samples[index] for index in sample_order]
+            for item in series:
+                if isinstance(item, dict) and isinstance(item.get("values"), list):
+                    values = item["values"]
+                    item["values"] = [values[index] if index < len(values) else None for index in sample_order]
+
+    if chart_type in {"heatmap", "cluster_heatmap", "correlation_heatmap"} and sort_by in {"row_label", "row_total_desc"}:
+        labels = data.get("row_labels") or data.get("rows")
+        values = data.get("values")
+        if isinstance(labels, list) and isinstance(values, list):
+            row_order = list(range(len(labels)))
+            if sort_by == "row_label":
+                row_order.sort(key=lambda index: str(labels[index]))
+            else:
+                row_order.sort(
+                    key=lambda index: sum(_safe_float(value) or 0.0 for value in (values[index] if index < len(values) and isinstance(values[index], list) else [])),
+                    reverse=True,
+                )
+            data["row_labels"] = [labels[index] for index in row_order]
+            data["values"] = [values[index] for index in row_order if index < len(values)]
+            if isinstance(data.get("marks"), list):
+                marks = data["marks"]
+                data["marks"] = [marks[index] for index in row_order if index < len(marks)]
+    return data
 
 
 def _find_custom_chart_payload(report: dict[str, Any], chart_id: str) -> dict[str, Any] | None:
@@ -968,9 +1050,10 @@ def _find_custom_chart_payload(report: dict[str, Any], chart_id: str) -> dict[st
     for item in custom_charts:
         if not isinstance(item, dict):
             continue
-        item_id = str(item.get("id") or _slugify(item.get("title") or item.get("type") or "chart"))
+        normalized = normalize_chart_protocol(item)
+        item_id = str(normalized.get("id") or _slugify(normalized.get("title") or normalized.get("type") or "chart"))
         if item_id == chart_id:
-            return item
+            return normalized
     return None
 
 
@@ -2561,14 +2644,25 @@ def _poster_grid_chart(spec: dict[str, Any], available_specs: list[ChartSpec]) -
 
 def _normalize_custom_chart_specs(custom_charts: list[dict[str, Any]]) -> list[ChartSpec]:
     specs: list[ChartSpec] = []
-    for item in custom_charts:
+    for raw_item in custom_charts:
+        item = normalize_chart_protocol(raw_item)
+        if item.get("include_in_report") is False:
+            continue
         chart_type = str(item.get("type") or item.get("kind") or "asset").lower()
         if chart_type in {"poster_grid", "chart_poster", "overview_poster"}:
             continue
         chart_id = str(item.get("id") or _slugify(item.get("title") or chart_type))
         title = str(item.get("title") or chart_type)
         description = str(item.get("description") or item.get("caption") or "扩展分析图谱。")
-        data = item.get("data", item)
+        if isinstance(item.get("caption"), dict):
+            caption = caption_from_payload(item)
+            if caption.summary:
+                description = str(item.get("description") or caption.summary)
+        data = _apply_style_to_payload(
+            chart_type,
+            item.get("data", item),
+            item.get("style") if isinstance(item.get("style"), dict) else {},
+        )
 
         if chart_type in {"stacked_bar", "taxonomy_rank_stack", "top_taxa_stack"}:
             specs.append(_apply_chart_metadata(_stacked_bar_chart(chart_id, title, description, data), item))
@@ -2646,16 +2740,29 @@ def build_chart_specs(report: dict[str, Any], chart_type: str = "bar", report_sc
 
     custom_charts = report.get("custom_charts", [])
     if isinstance(custom_charts, list):
-        valid_custom_charts = [chart for chart in custom_charts if isinstance(chart, dict)]
+        valid_custom_charts = [normalize_chart_protocol(chart) for chart in custom_charts if isinstance(chart, dict)]
         specs.extend(_normalize_custom_chart_specs(valid_custom_charts))
         poster_specs = []
         for item in valid_custom_charts:
+            if item.get("include_in_report") is False:
+                continue
             custom_type = str(item.get("type") or item.get("kind") or "asset").lower()
             if custom_type not in {"poster_grid", "chart_poster", "overview_poster"}:
                 continue
             poster_specs.append(_apply_chart_metadata(_poster_grid_chart(item, specs), item, "报告总览拼图"))
         specs.extend(poster_specs)
-    specs = [_inject_chart_explanation(chart, chart.explanation or _auto_chart_explanation(chart, report, report_scope)) for chart in specs]
+    specs = [
+        _inject_chart_explanation(
+            chart,
+            chart_explanation(
+                chart.title,
+                chart.chart_id,
+                merge_caption_explanation(chart, _auto_chart_explanation(chart, report, report_scope)),
+                report,
+            ),
+        )
+        for chart in specs
+    ]
     return specs
 
 
@@ -2700,11 +2807,34 @@ def _sample_alert_lines_export(sample: dict[str, Any], summary_only: bool = Fals
         return [f"- 告警数量：{len(alerts)}"]
     lines = []
     for alert in alerts:
-        severity = alert.get("severity", "提示")
-        title = alert.get("title") or alert.get("rule_id") or "提示"
+        severity = _severity_label(alert.get("severity", "info"))
+        title = alert.get("title") or alert.get("rule_id") or alert.get("code") or "Alert"
         message = alert.get("message") or ""
-        lines.append(f"- [{severity}] {title}：{message}".rstrip("："))
+        if alert.get("problem") or alert.get("recommendation"):
+            lines.extend(
+                [
+                    f"- [{severity}] {title}",
+                    f"  - 问题：{alert.get('problem') or message}",
+                    f"  - 证据：{alert.get('evidence') or message}",
+                    f"  - 影响：{alert.get('impact') or '可能影响后续结果解释。'}",
+                    f"  - 建议：{alert.get('recommendation') or '建议复核源结果，必要时重新运行相关步骤。'}",
+                ]
+            )
+        else:
+            lines.append(f"- [{severity}] {title}：{message}".rstrip("："))
     return lines
+
+
+def _severity_label(severity: Any) -> str:
+    labels = {
+        "critical": "严重",
+        "error": "错误",
+        "warning": "警告",
+        "warn": "警告",
+        "info": "提示",
+        "notice": "提示",
+    }
+    return labels.get(str(severity).lower(), str(severity))
 
 
 def _append_taxa_lines_export(part: list[str], taxonomy: dict[str, Any], limit: int) -> None:
@@ -2718,6 +2848,25 @@ def _append_taxa_lines_export(part: list[str], taxonomy: dict[str, Any], limit: 
 
 def _overview_lines_export(report: dict[str, Any], report_scope: str, report_style: str = "standard") -> list[str]:
     lines = _overview_lines(report, report_scope)
+    interpretation = report.get("interpretation", {})
+    quality_summary = interpretation.get("quality_summary", {}) if isinstance(interpretation, dict) else {}
+    comparison = interpretation.get("comparison", {}) if isinstance(interpretation, dict) else {}
+    if report_scope == "project" and quality_summary:
+        lines.extend(
+            [
+                f"- 结果解释：测序质量表现最佳样本为 {quality_summary.get('best_quality_sample_id') or MISSING_VALUE}（{quality_summary.get('best_quality_value') or MISSING_VALUE}）。",
+                f"- 结果解释：分类率最高样本为 {quality_summary.get('best_classified_sample_id') or MISSING_VALUE}（{quality_summary.get('best_classified_value') or MISSING_VALUE}）。",
+                f"- 异常样本数量：{len(quality_summary.get('abnormal_samples') or [])}。",
+            ]
+        )
+        trends = comparison.get("trends") or []
+        for trend in trends[:3]:
+            lines.append(f"- 主要趋势：{trend}")
+        if comparison.get("group_trend"):
+            lines.append(f"- 组间趋势：{comparison.get('group_trend')}")
+    recommendations = interpretation.get("recommendations", []) if isinstance(interpretation, dict) else []
+    for recommendation in recommendations[:4]:
+        lines.append(f"- 处理建议：{recommendation}")
     if report_style == "presentation":
         return lines[: min(3, len(lines))]
     if report_style == "audit":
@@ -3301,7 +3450,7 @@ def build_markdown(
     env.filters["report_scope_label"] = _report_scope_label
     options = _normalize_report_options(report_options)
     content_overrides = _normalize_report_content_overrides(report_content_overrides)
-    filtered_report = _filter_report_for_export(report, options)
+    filtered_report = interpret_report(_filter_report_for_export(report, options))
     reference_sections = _reference_result_sections(
         filtered_report,
         chart_type,
@@ -3604,3 +3753,4 @@ def export_report(
         return str(path)
 
     raise RuntimeError("未检测到可用的 PDF 导出引擎。")
+

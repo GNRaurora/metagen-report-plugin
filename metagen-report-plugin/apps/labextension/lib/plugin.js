@@ -11,7 +11,7 @@ class DashboardWidget extends ReactWidget {
 }
 const plugin = {
     id: 'metagen-report-plugin:plugin',
-    description: 'Metagen report workbench extension',
+    description: '宏基因组报告工作台扩展',
     autoStart: true,
     requires: [ICommandPalette],
     optional: [ILauncher],
@@ -37,7 +37,7 @@ const plugin = {
             widget.node.style.minHeight = '0';
             widget.node.style.overflowY = 'auto';
             widget.node.style.overflowX = 'hidden';
-            widget.title.label = 'Metagen Report Workbench vNext';
+            widget.title.label = '宏基因组报告工作台 vNext';
             widget.title.closable = true;
             widget.disposed.connect(() => {
                 widget = null;
@@ -46,21 +46,21 @@ const plugin = {
             shell.activateById(widget.id);
         };
         commands.addCommand(COMMAND_ID, {
-            label: 'Metagen Report Dashboard vNext',
-            caption: 'Open the Metagen report workbench',
+            label: '宏基因组报告工作台 vNext',
+            caption: '打开宏基因组报告工作台',
             execute: openDashboard
         });
         commands.addCommand(COMMAND_ALIAS_ID, {
-            label: 'Open Metagen Report Workbench vNext',
-            caption: 'Metagen report analysis workspace',
+            label: '打开宏基因组报告工作台 vNext',
+            caption: '宏基因组报告分析工作区',
             execute: openDashboard
         });
-        palette.addItem({ command: COMMAND_ID, category: 'Metagen Report' });
-        palette.addItem({ command: COMMAND_ALIAS_ID, category: 'Metagen Report' });
+        palette.addItem({ command: COMMAND_ID, category: '宏基因组报告' });
+        palette.addItem({ command: COMMAND_ALIAS_ID, category: '宏基因组报告' });
         if (launcher) {
             launcher.add({
                 command: COMMAND_ID,
-                category: 'Other',
+                category: '其他',
                 rank: 10
             });
         }

@@ -5,9 +5,25 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.datastructures import UploadFile as StarletteUploadFile
 
+from apps.backend.core.schema import (
+    AnalysisRun,
+    Comparison,
+    ComparisonRow,
+    CustomChart,
+    ExperimentalDesign,
+    InputFileCheck,
+    Ordination,
+    Project,
+    ProjectReport,
+    RawFile,
+    SCHEMA_VERSION,
+    SequencingInfo,
+    dump_report,
+    report_json_schema,
+)
 from apps.backend.core.parser_checkm import parse_checkm_tsv
 from apps.backend.core.parser_fastp import parse_fastp
 from apps.backend.core.parser_kraken2 import parse_kraken2_report
@@ -18,22 +34,62 @@ router = APIRouter()
 
 
 class SampleInput(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
     sample_id: str
+    sample_name: str | None = None
+    group: str | None = None
+    source: str | None = None
+    batch: str | None = None
+    treatment: str | None = None
+    timepoint: str | None = None
+    raw_files: list[dict[str, Any]] = Field(default_factory=list)
+    analysis_runs: list[dict[str, Any]] = Field(default_factory=list)
     fastp: dict[str, Any] = Field(default_factory=dict)
     metabat2_tsv: str = ""
     kraken2_report: str = ""
     quast_report: str = ""
     checkm_tsv: str = ""
+    function: dict[str, Any] = Field(default_factory=dict)
+
+
+class ProjectInput(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    project_id: str = "proj_001"
+    project_name: str | None = None
+    client: str | None = None
+    subject: str | None = None
+    created_at: str | None = None
+    experimental_design: dict[str, Any] = Field(default_factory=dict)
+    sequencing: dict[str, Any] = Field(default_factory=dict)
 
 
 class ParseRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
     project_id: str = "proj_001"
+    project_name: str | None = None
+    client: str | None = None
+    subject: str | None = None
+    project: ProjectInput | None = None
+    experimental_design: dict[str, Any] = Field(default_factory=dict)
+    sequencing: dict[str, Any] = Field(default_factory=dict)
     sample_id: str = "S1"
+    sample_name: str | None = None
+    group: str | None = None
+    source: str | None = None
+    batch: str | None = None
+    treatment: str | None = None
+    timepoint: str | None = None
+    raw_files: list[dict[str, Any]] = Field(default_factory=list)
+    analysis_runs: list[dict[str, Any]] = Field(default_factory=list)
     fastp: dict[str, Any] = Field(default_factory=dict)
     metabat2_tsv: str = ""
     kraken2_report: str = ""
     quast_report: str = ""
     checkm_tsv: str = ""
+    function: dict[str, Any] = Field(default_factory=dict)
     ordination: dict[str, Any] = Field(default_factory=dict)
     custom_charts: list[dict[str, Any]] = Field(default_factory=list)
     samples: list[SampleInput] = Field(default_factory=list)
@@ -80,14 +136,21 @@ def _empty_taxonomy() -> dict[str, Any]:
     }
 
 
+def _empty_function() -> dict[str, Any]:
+    return {
+        "tool": None,
+        "pathway_count": None,
+        "gene_family_count": None,
+        "top_pathways": [],
+    }
+
+
 def _merge_sections(defaults: dict[str, Any], *sections: dict[str, Any] | None) -> dict[str, Any]:
     merged = defaults.copy()
     for section in sections:
         if not section:
             continue
         for key, value in section.items():
-            if key not in merged:
-                continue
             if value is None:
                 continue
             if isinstance(value, list) and not value:
@@ -103,6 +166,62 @@ def _mean(values: list[float | int | None]) -> float | None:
     return sum(numeric) / len(numeric)
 
 
+def _build_input_checks(item: SampleInput) -> list[InputFileCheck]:
+    checks: list[InputFileCheck] = []
+    field_map = {
+        "fastp": item.fastp,
+        "metabat2_tsv": item.metabat2_tsv,
+        "kraken2_report": item.kraken2_report,
+        "quast_report": item.quast_report,
+        "checkm_tsv": item.checkm_tsv,
+    }
+    for field_name, value in field_map.items():
+        supplied = bool(value)
+        checks.append(
+            InputFileCheck(
+                path=field_name,
+                exists=supplied,
+                checksum_ok=None,
+                message="provided" if supplied else "not provided",
+            )
+        )
+    return checks
+
+
+def _build_analysis_run(item: SampleInput) -> dict[str, Any]:
+    supplied_modules: list[str] = []
+    if item.fastp:
+        supplied_modules.append("qc")
+    if item.quast_report:
+        supplied_modules.append("assembly")
+    if item.kraken2_report:
+        supplied_modules.append("taxonomy")
+    if item.metabat2_tsv or item.checkm_tsv:
+        supplied_modules.append("binning")
+    if item.function:
+        supplied_modules.append("function")
+
+    module = supplied_modules[0] if len(supplied_modules) == 1 else None
+    return AnalysisRun(
+        run_id=f"{item.sample_id}-parse",
+        module=module,
+        software_versions={},
+        parameters={"source": "parse"},
+        input_file_checks=_build_input_checks(item),
+        output_paths=[],
+    ).model_dump(mode="json", exclude_none=False)
+
+
+def _normalise_raw_files(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    raw_files: list[dict[str, Any]] = []
+    for index, item in enumerate(items):
+        if not isinstance(item, dict):
+            continue
+        path = str(item.get("path") or item.get("name") or item.get("filename") or f"raw_file_{index + 1}")
+        raw_files.append(RawFile(path=path, **{k: v for k, v in item.items() if k != "path"}).model_dump(mode="json", exclude_none=False))
+    return raw_files
+
+
 def _build_comparison(samples: list[dict[str, Any]]) -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
 
@@ -112,16 +231,19 @@ def _build_comparison(samples: list[dict[str, Any]]) -> dict[str, Any]:
         binning = sample.get("binning", {})
         taxonomy = sample.get("taxonomy", {})
         rows.append(
-            {
-                "sample_id": sample.get("sample_id"),
-                "q30_rate": qc.get("q30_rate"),
-                "gc_content": qc.get("gc_content"),
-                "classified_rate": taxonomy.get("classified_rate"),
-                "high_quality_bins": binning.get("high_quality_bins"),
-                "medium_quality_bins": binning.get("medium_quality_bins"),
-                "n50": assembly.get("n50"),
-                "total_length": assembly.get("total_length"),
-            }
+            ComparisonRow(
+                sample_id=str(sample.get("sample_id")),
+                sample_name=sample.get("sample_name"),
+                group=sample.get("group"),
+                batch=sample.get("batch"),
+                q30_rate=qc.get("q30_rate"),
+                gc_content=qc.get("gc_content"),
+                classified_rate=taxonomy.get("classified_rate"),
+                high_quality_bins=binning.get("high_quality_bins"),
+                medium_quality_bins=binning.get("medium_quality_bins"),
+                n50=assembly.get("n50"),
+                total_length=assembly.get("total_length"),
+            ).model_dump(mode="json", exclude_none=False)
         )
 
     def _pick_best(metric: str, prefer_high: bool = True) -> str | None:
@@ -135,13 +257,22 @@ def _build_comparison(samples: list[dict[str, Any]]) -> dict[str, Any]:
         )
         return str(ranked[0]["sample_id"])
 
-    return {
-        "rows": rows,
-        "best_q30_sample_id": _pick_best("q30_rate"),
-        "best_classified_sample_id": _pick_best("classified_rate"),
-        "highest_hq_bins_sample_id": _pick_best("high_quality_bins"),
-        "largest_assembly_sample_id": _pick_best("total_length"),
-    }
+    return Comparison(
+        rows=rows,
+        metrics=[
+            "q30_rate",
+            "gc_content",
+            "classified_rate",
+            "high_quality_bins",
+            "medium_quality_bins",
+            "n50",
+            "total_length",
+        ],
+        best_q30_sample_id=_pick_best("q30_rate"),
+        best_classified_sample_id=_pick_best("classified_rate"),
+        highest_hq_bins_sample_id=_pick_best("high_quality_bins"),
+        largest_assembly_sample_id=_pick_best("total_length"),
+    ).model_dump(mode="json", exclude_none=False)
 
 
 def _build_summary(samples: list[dict[str, Any]]) -> dict[str, Any]:
@@ -170,30 +301,124 @@ def _build_sample(item: SampleInput) -> dict[str, Any]:
 
     return {
         "sample_id": item.sample_id,
+        "sample_name": item.sample_name,
+        "group": item.group,
+        "source": item.source,
+        "batch": item.batch,
+        "treatment": item.treatment,
+        "timepoint": item.timepoint,
+        "raw_files": _normalise_raw_files(item.raw_files),
+        "analysis_runs": item.analysis_runs or [_build_analysis_run(item)],
         "qc": _merge_sections(_empty_qc(), qc),
         "assembly": _merge_sections(_empty_assembly(), assembly),
         "binning": _merge_sections(_empty_binning(), metabat, checkm),
         "taxonomy": _merge_sections(_empty_taxonomy(), taxonomy),
+        "function": _merge_sections(_empty_function(), item.function),
         "alerts": [],
     }
 
 
+def _build_experimental_design(
+    samples: list[dict[str, Any]],
+    explicit: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    explicit = explicit or {}
+    if explicit:
+        return ExperimentalDesign.model_validate(explicit).model_dump(mode="json", exclude_none=False)
+
+    group_map: dict[str, dict[str, Any]] = {}
+    treatments: set[str] = set()
+    timepoints: set[str] = set()
+    batches: set[str] = set()
+
+    for sample in samples:
+        group_id = str(sample.get("group") or "ungrouped")
+        group = group_map.setdefault(
+            group_id,
+            {
+                "group_id": group_id,
+                "group_name": group_id,
+                "treatment": sample.get("treatment"),
+                "timepoint": sample.get("timepoint"),
+                "batch": sample.get("batch"),
+                "sample_ids": [],
+            },
+        )
+        group["sample_ids"].append(sample["sample_id"])
+        if sample.get("treatment"):
+            treatments.add(str(sample["treatment"]))
+        if sample.get("timepoint"):
+            timepoints.add(str(sample["timepoint"]))
+        if sample.get("batch"):
+            batches.add(str(sample["batch"]))
+
+    return ExperimentalDesign(
+        groups=list(group_map.values()),
+        treatments=sorted(treatments),
+        timepoints=sorted(timepoints),
+        batches=sorted(batches),
+    ).model_dump(mode="json", exclude_none=False)
+
+
+def _build_project(req: ParseRequest, parsed_samples: list[dict[str, Any]]) -> dict[str, Any]:
+    project_input = req.project
+    project_id = project_input.project_id if project_input else req.project_id
+    project_name = project_input.project_name if project_input else req.project_name
+    client = project_input.client if project_input else req.client
+    subject = project_input.subject if project_input else req.subject
+    created_at = project_input.created_at if project_input else None
+    experimental_design = (
+        project_input.experimental_design if project_input else req.experimental_design
+    )
+    sequencing = project_input.sequencing if project_input else req.sequencing
+
+    payload: dict[str, Any] = {
+        "project_id": project_id,
+        "project_name": project_name,
+        "client": client,
+        "subject": subject,
+        "experimental_design": _build_experimental_design(parsed_samples, experimental_design),
+        "sequencing": SequencingInfo.model_validate(sequencing or {}).model_dump(mode="json", exclude_none=False),
+    }
+    if created_at:
+        payload["created_at"] = created_at
+    return Project.model_validate(payload).model_dump(mode="json", exclude_none=False)
+
+
+def _normalise_custom_charts(custom_charts: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    charts: list[dict[str, Any]] = []
+    for index, item in enumerate(custom_charts or []):
+        if not isinstance(item, dict):
+            continue
+        chart_id = str(item.get("id") or f"custom-chart-{index + 1}")
+        chart_type = str(item.get("type") or item.get("kind") or "asset")
+        payload = {**item, "id": chart_id, "type": chart_type}
+        charts.append(CustomChart.model_validate(payload).model_dump(mode="json", exclude_none=False))
+    return charts
+
+
 def _build_payload(
-    project_id: str,
+    req: ParseRequest,
     parsed_samples: list[dict[str, Any]],
     ordination: dict[str, Any] | None = None,
     custom_charts: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     comparison = _build_comparison(parsed_samples)
-    return {
-        "project_id": project_id,
-        "generated_at": datetime.now().isoformat(),
-        "samples": parsed_samples,
-        "summary": _build_summary(parsed_samples),
-        "comparison": comparison,
-        "ordination": ordination or {},
-        "custom_charts": custom_charts or [],
-    }
+    project = _build_project(req, parsed_samples)
+    report = ProjectReport(
+        schema_version=SCHEMA_VERSION,
+        project_id=project["project_id"],
+        generated_at=datetime.now(),
+        project=project,
+        samples=parsed_samples,
+        summary=_build_summary(parsed_samples),
+        comparison=comparison,
+        ordination=Ordination.model_validate(ordination or {}).model_dump(mode="json", exclude_none=False),
+        custom_charts=_normalise_custom_charts(custom_charts),
+        analysis_runs=[run for sample in parsed_samples for run in sample.get("analysis_runs", [])],
+        evidence=[],
+    )
+    return dump_report(report)
 
 
 def _decode_upload_text(upload: UploadFile, raw_bytes: bytes) -> str:
@@ -277,16 +502,33 @@ def parse_payload(req: ParseRequest):
             _build_sample(
                 SampleInput(
                     sample_id=req.sample_id,
+                    sample_name=req.sample_name,
+                    group=req.group,
+                    source=req.source,
+                    batch=req.batch,
+                    treatment=req.treatment,
+                    timepoint=req.timepoint,
+                    raw_files=req.raw_files,
+                    analysis_runs=req.analysis_runs,
                     fastp=req.fastp,
                     metabat2_tsv=req.metabat2_tsv,
                     kraken2_report=req.kraken2_report,
                     quast_report=req.quast_report,
                     checkm_tsv=req.checkm_tsv,
+                    function=req.function,
                 )
             )
         ]
 
-    return _build_payload(req.project_id, parsed_samples, req.ordination, req.custom_charts)
+    return _build_payload(req, parsed_samples, req.ordination, req.custom_charts)
+
+
+@router.get("/schema/report")
+def get_report_schema():
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "schema": report_json_schema(),
+    }
 
 
 @router.post("/parse/upload")
@@ -329,4 +571,4 @@ async def parse_uploaded_files(request: Request):
 
     sample_inputs = _build_upload_samples(grouped)
     parsed_samples = [_build_sample(sample) for sample in sample_inputs]
-    return _build_payload(project_id, parsed_samples)
+    return _build_payload(ParseRequest(project_id=project_id), parsed_samples)
